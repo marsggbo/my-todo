@@ -17,6 +17,9 @@
 
 ## 待尝试（高优）
 
+- [ ] **DraftMoE 补充消费级/工作站 GPU（RTX 4090 24GB & RTX A6000 48GB）泛化实验并替换论文 §6.1/§6.5 红色占位** `P1` `#paper` `#draftmoe` `#eval` `created:2026-12-07`
+  - 原因：当前论文第 6 章以单卡 A100 为主力受控平台覆盖全量消融与扫参；获得 4090/A6000 后只需补跑 3 组定向硬件泛化实验，即可证明方法在真实消费级 24–48 GB 显存与不同 PCIe 主机上的可迁移性（已在 `sections/06_eval.tex` 用 `\textcolor{red}{...}` 占位）。
+  - 下一步（拿到 4090/A6000 后按顺序执行）：① 跑启动 Roofline 标定（实测 $BW_{\max}, t_{\text{sync}}, B_e^{\min}$）与 decode/prefill 单双流反转验证；② 跑 `Qwen1.5-MoE`（28.6 GiB）与 `Qwen3-30B`（61 GiB）真实端到端吞吐与零 OOM 显存占用（对比 Native / ExpertFlow / Global-LRU / DraftMoE）；③ 跑 $B\in\{1,4\}$ 缓存命中率隔离测试，验证 `ElasticSlot-Pool` 在真实 24–48 GB 显存下避免 Global-LRU 0% 抖动悬崖，并将结果填入 `06_eval.tex` §6.1 & §6.5 替换红色占位。
 - [ ] **GradAlign V3 与 V16 / Base 做 Adapter 权重插值（Model Soup）** `P1` `#asr` `#eval` `created:2026-12-07` `ddl:2026-12-10`
   - 原因：GradAlign V3 开源（7.24%）和静音防幻觉（0.25%）极强，V16 内部业务（8.06%）强、Base 内部中文（3.48%）强；用 `eval.py --lora_path2` 扫权重组合看能否兼得开源与内部。
   - 触发时机：GradAlign V3 跑完终版后（或直接拿 `ckpt-50000` 先试）。
