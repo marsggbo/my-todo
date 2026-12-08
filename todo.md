@@ -5,9 +5,6 @@
 
 ## 进行中
 
-- [ ] **GradAlign V3 (`50k/55.2k`) 收尾评测** `P0` `#asr` `#eval` `created:2026-12-07` `ddl:2026-12-08`
-  - 现状：已跑到 50k（剩余 ~14h），`ckpt-50000` 开源总分 7.24% 全场第 1、静音幻觉 0.25%，但内部业务 8.79% 偏弱。
-  - 下一步：跑完 55,218 步后跑 `eval_quick_v3_clean` + `biz_663` + `silent_400`，确认终版表现。
 - [ ] **重提 SOV-Transcribe-1 纯英文微调** `P0` `#asr` `#sov` `created:2026-12-07` `ddl:2026-12-08`
   - 现状：已修完 `en_sources_v3.yaml` 相对路径 bug，发布目录 `20261207-111056_5b16bd9`，已更新 `configs/platform_sov_en_job.json`。
   - 下一步：在平台用新 JSON 提交并观察前 1k 步 loss 和英文 eval。
@@ -36,6 +33,8 @@
 
 ## 已完成归档
 
+- [x] **GradAlign V3 终版 `ckpt-55218` 同口径 7 维评测与 16 模型 Excel / HTML 看板更新** `#asr` `#eval` `done:2026-12-08`
+  - 结果：开源总分 **7.15%**、开源混说 **7.40%**、静音幻觉 **0.25%** 均刷新全系最佳；内部业务 **8.80%** 偏弱，待做 V16/Base 权重插值。
 - [x] **创建 GitHub 私有库 `marsggbo/my-todo` 并绑定 `~/.todo/` 自动同步** `#infra` `done:2026-12-07`
 - [x] **修复 SOV-Transcribe-1 `en_sources_v3.yaml` 路径硬编码并发布独立目录 `20261207-111056_5b16bd9`** `#asr` `#sov` `done:2026-12-07`
 - [x] **本地同口径评测 `GradAlign V3 ckpt-50000` 和 `LoopRes K2W2 ckpt-30000` 并更新 15 模型 Excel** `#asr` `#eval` `done:2026-12-07`
