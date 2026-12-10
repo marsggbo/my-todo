@@ -14,28 +14,39 @@
 - [ ] **【第 4 周+ 发版】带 `ja_train_mute`（19.8 万条静音）的新一轮实验模型** `P2` `#release` `#asr` `created:2026-12-08`
   - 候选：含 `online_curriculum` / `hard_replay` / `LoopRes` 收敛版及加入内部验证集的新一轮 GradAlign。
 
+## 下一步实验路线（清晰版：区分“基于已有 ckpt 续训” vs “从基座从头跑”）
+
+- [ ] **【数据前置】Hadoop 下载同事新数据 + 同步 `facemoji_mute_v1`（2 万条）并冻结新全量训练池** `P0` `#asr` `#data` `created:2026-12-10` `ddl:2026-12-12`
+  - 现状：`ja_train_mute`（19.8 万条）已入库，`facemoji_mute_v1`（2 万条）已落盘本地 `/ssd3`；待从 Hadoop session 下载同事新数据并统一质检/对齐 `language None<asr_text>` 协议，合入新全量 YAML（作为阶段 2 全量重跑底座）。
+- [ ] **【阶段 1 · 基于已有 ckpt 续训】跑通 `V18 ckpt-5500` 静音补丁（3,537 步）并测试差分 LoRA 跨版本移植** `P0` `#asr` `#mute` `created:2026-12-10` `ddl:2026-12-11`
+  - 起跑方式：**基于 `V18 ckpt-5500` 续训**（`platform_mute_patch_from_v18_job.json`，`2:2:2:1:1` 定额采样，双机约 1.5h，**不等 Hadoop 新数据**）。
+  - 下一步：跑完测四集，并用 `extract_lora_delta.py` 提取纯差分补丁移植至 `V16 / All-V2 / GradAlign-v2`，验证能否零重训成本快速上线止血。
+- [ ] **【阶段 1 · 基于已有 ckpt 续训（备选）】`GradAlign-v2 ckpt-55218` / `V17 ckpt-2000` 静音补丁续训** `P1` `#asr` `#mute` `created:2026-12-10` `ddl:2026-12-13`
+  - 起跑方式：**基于各自 SOTA ckpt 续训**（`platform_mute_patch_from_gradalign_v2_job.json` / `platform_mute_patch_from_v17_job.json`，3,537 步）；仅当 `V18` 差分补丁移植效果不够极致时补跑。
+- [ ] **【阶段 2 · 从基座从头跑】`Static-v1` 新数据池版（固定配比 + 显式静音比例基线标尺）** `P1` `#asr` `#mixture` `created:2026-12-10` `ddl:2026-12-16`
+  - 起跑方式：**从 `Qwen3-ASR-1.7B` 基座从头跑完整 1 轮（~55k 步）**（等 Hadoop 新数据 + `facemoji_mute_v1` 入池后开跑；注：原始 `All-V2` 不做配比会淹没静音，改用显式给静音留固定比例的 `Static-v1` 作为新池公平基线，或对 `All-V2` 静音组过采样）。
+- [ ] **【阶段 2 · 从基座从头跑】`Static + Hard Replay` 新数据池版** `P1` `#asr` `#mixture` `created:2026-12-10` `ddl:2026-12-17`
+  - 起跑方式：**从 `Qwen3-ASR-1.7B` 基座从头跑完整 1 轮**（旧池 16k 步已验证 `[p70, p98]` 难例回放收益极显著，等新池冻结后从头跑满收敛）。
+- [ ] **【阶段 2 · 从基座从头跑】`GradAlign` 新数据池版（纳入内部业务验证集）** `P1` `#asr` `#mixture` `created:2026-12-10` `ddl:2026-12-18`
+  - 起跑方式：**从 `Qwen3-ASR-1.7B` 基座从头跑完整 1 轮**（在 `validation.domains` 加入内部中文/英文/混说验证集，重新学习新池动态梯度配比）。
+- [ ] **【阶段 2 · 从基座从头跑】`Online Curriculum` 新数据池版** `P1` `#asr` `#mixture` `created:2026-12-10` `ddl:2026-12-19`
+  - 起跑方式：**从 `Qwen3-ASR-1.7B` 基座从头跑完整 1 轮**（旧任务排队期已暂停 0 ckpt，新池冻结后从基座起跑）。
+- [ ] **【阶段 2 · 从基座从头跑】`LoopRes K2W2 LoRA` 新数据池版** `P2` `#asr` `#eval` `created:2026-12-10` `ddl:2026-12-21`
+  - 起跑方式：**从 `Qwen3-ASR-1.7B` 基座从头跑完整 1 轮**（旧池 45k 步英文与内部混说极强，新池冻结后重跑并扫 `K=1,2,3` test-time scaling）。
+
 ## 进行中
 
-- [ ] **重提 SOV-Transcribe-1 纯英文微调** `P0` `#asr` `#sov` `created:2026-12-07` `ddl:2026-12-08`
-  - 现状：已修完 `en_sources_v3.yaml` 相对路径 bug，发布目录 `20261207-111056_5b16bd9`，已更新 `configs/platform_sov_en_job.json`。
-  - 下一步：在平台用新 JSON 提交并观察前 1k 步 loss 和英文 eval。
-- [ ] **LoopRes K2W2 (`30k/54.7k`) 收敛后测 test-time scaling** `P1` `#asr` `#eval` `created:2026-12-07` `ddl:2026-12-12`
-  - 现状：`ckpt-30000` 开源英文 6.46% 全 Qwen3 最低，但开源混说 10.40% 还没追上来。
-  - 下一步：等收敛到 50k+ 后，用 `eval_loop.py` 扫 `K=1,2,3`，评估 2x 算力值不值。
+- [ ] **重提 `SOV-Transcribe-1` 纯英文微调（从 `SOV-Transcribe-1` 基座从头跑）** `P0` `#asr` `#sov` `created:2026-12-07` `ddl:2026-12-11`
+  - 现状：已修复 `lora_groups` YAML 缩进与多验证集收尾逻辑，最新可用代码版本 `20261210-174159_9b2f3ac`，已更新 `configs/platform_sov_en_job.json`（不依赖中文静音池，可随时提交）。
+  - 下一步：在平台提交并观察前 1k 步 loss 和英文 eval。
 
 ## 待尝试（高优）
 
 - [ ] **DraftMoE 补充消费级/工作站 GPU（RTX 4090 24GB & RTX A6000 48GB）泛化实验并替换论文 §6.1/§6.5 红色占位** `P1` `#paper` `#draftmoe` `#eval` `created:2026-12-07`
   - 原因：当前论文第 6 章以单卡 A100 为主力受控平台覆盖全量消融与扫参；获得 4090/A6000 后只需补跑 3 组定向硬件泛化实验，即可证明方法在真实消费级 24–48 GB 显存与不同 PCIe 主机上的可迁移性（已在 `sections/06_eval.tex` 用 `\textcolor{red}{...}` 占位）。
   - 下一步（拿到 4090/A6000 后按顺序执行）：① 跑启动 Roofline 标定（实测 $BW_{\max}, t_{\text{sync}}, B_e^{\min}$）与 decode/prefill 单双流反转验证；② 跑 `Qwen1.5-MoE`（28.6 GiB）与 `Qwen3-30B`（61 GiB）真实端到端吞吐与零 OOM 显存占用（对比 Native / ExpertFlow / Global-LRU / DraftMoE）；③ 跑 $B\in\{1,4\}$ 缓存命中率隔离测试，验证 `ElasticSlot-Pool` 在真实 24–48 GB 显存下避免 Global-LRU 0% 抖动悬崖，并将结果填入 `06_eval.tex` §6.1 & §6.5 替换红色占位。
-- [ ] **GradAlign V3 与 V16 / Base 做 Adapter 权重插值（Model Soup）** `P1` `#asr` `#eval` `created:2026-12-07` `ddl:2026-12-10`
-  - 原因：GradAlign V3 开源（7.24%）和静音防幻觉（0.25%）极强，V16 内部业务（8.06%）强、Base 内部中文（3.48%）强；用 `eval.py --lora_path2` 扫权重组合看能否兼得开源与内部。
-  - 触发时机：GradAlign V3 跑完终版后（或直接拿 `ckpt-50000` 先试）。
-- [ ] **下一轮 GradAlign 把内部业务验证集加入 `validation.domains`** `P1` `#asr` `#mixture` `created:2026-12-07` `ddl:2026-12-12`
-  - 原因：本轮 GradAlign V3 验证集全是开源切分（`split_v3`），把 `zh_real` 权重压到 15%，导致内部业务退化到 8.79%；把内部中文/英文/混说验证集按合适权重加入 `validation.domains`，让梯度对齐同时拉业务表现。
-- [ ] **上平台跑在线课程学习 & 难例回放消融** `P1` `#asr` `#mixture` `created:2026-12-04`
-  - 建议顺序：先单跑方案 A（`platform_online_curriculum.json`）和单跑方案 B（`platform_static_hard_replay.json`）与 `static` 对照，有效后再跑 A+B 与三阶段版（`platform_online_curriculum_staged.json`）。
-  - 分支目录：`20261204-130935_c7bf97e`。
+- [ ] **GradAlign V3 与 V16 / Base 做 Adapter 权重插值（Model Soup）** `P1` `#asr` `#eval` `created:2026-12-07` `ddl:2026-12-12`
+  - 原因：GradAlign V3 开源（7.24%）和静音防幻觉（0.25%）极强，V16 内部业务（8.06%）强、Base 内部中文（3.48%）强；用 `eval.py --lora_path2` 扫权重组合看能否兼得开源与内部（可同步叠加 `V18` 提取出的纯抗静音差分 LoRA）。
 
 ## 工程优化
 
